@@ -1,0 +1,134 @@
+{
+  "name": "Cedar & Clay qualified lead intake",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "cedar-clay-qualified-lead",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "7c2f0d2a-4d5a-4f0d-9c1a-cedarclay0001",
+      "name": "Qualified Lead Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 300],
+      "webhookId": "cedar-clay-qualified-lead"
+    },
+    {
+      "parameters": {
+        "jsCode": "const incoming = $input.first().json;\nconst payload = incoming.body ?? incoming;\nreturn [{\n  json: {\n    event: payload.event ?? null,\n    source: payload.source ?? null,\n    occurredAt: payload.occurredAt ?? null,\n    customerName: payload.lead?.customerName ?? null,\n    phone: payload.lead?.phone ?? null,\n    stage: payload.lead?.stage ?? null,\n    intent: payload.lead?.intent ?? null,\n    productSku: payload.lead?.productSku ?? null,\n    notes: payload.lead?.notes ?? null,\n    score: payload.lead?.score ?? null,\n    raw: payload\n  }\n}];"
+      },
+      "id": "7c2f0d2a-4d5a-4f0d-9c1a-cedarclay0002",
+      "name": "Normalize Lead Payload",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [500, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "qualified-event",
+              "leftValue": "={{ $json.event }}",
+              "rightValue": "lead.qualified",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "7c2f0d2a-4d5a-4f0d-9c1a-cedarclay0003",
+      "name": "Is Qualified Lead",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [760, 300]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "keep-name",
+              "name": "customerName",
+              "value": "={{ $json.customerName }}",
+              "type": "string"
+            },
+            {
+              "id": "keep-phone",
+              "name": "phone",
+              "value": "={{ $json.phone }}",
+              "type": "string"
+            },
+            {
+              "id": "keep-notes",
+              "name": "notes",
+              "value": "={{ $json.notes }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "7c2f0d2a-4d5a-4f0d-9c1a-cedarclay0004",
+      "name": "Keep Lead Fields",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [1020, 200]
+    }
+  ],
+  "connections": {
+    "Qualified Lead Webhook": {
+      "main": [
+        [
+          {
+            "node": "Normalize Lead Payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Lead Payload": {
+      "main": [
+        [
+          {
+            "node": "Is Qualified Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Qualified Lead": {
+      "main": [
+        [
+          {
+            "node": "Keep Lead Fields",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true
+  }
+}

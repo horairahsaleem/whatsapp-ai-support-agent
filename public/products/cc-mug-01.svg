@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480">
+  <rect width="640" height="480" fill="#efe4d4"/>
+  <ellipse cx="300" cy="390" rx="150" ry="22" fill="#d9c7b0"/>
+  <path d="M190 150h220c8 0 14 8 12 16l-22 170c-3 22-22 38-44 38H244c-22 0-41-16-44-38l-22-170c-2-8 4-16 12-16z" fill="#c46a45"/>
+  <path d="M214 168h172l-16 128H230z" fill="#d9845c"/>
+  <path d="M422 188c46 6 70 34 70 72s-24 66-70 72" fill="none" stroke="#8c4a32" stroke-width="18" stroke-linecap="round"/>
+  <text x="320" y="450" text-anchor="middle" font-family="Georgia, serif" font-size="28" fill="#5c3a2c">Cedar Mug</text>
+</svg>

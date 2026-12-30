@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480">
+  <rect width="640" height="480" fill="#efe4d4"/>
+  <rect x="170" y="150" width="300" height="210" rx="12" fill="#8c4a32"/>
+  <rect x="170" y="150" width="300" height="46" fill="#c46a45"/>
+  <rect x="304" y="150" width="32" height="210" fill="#e7c3a4"/>
+  <rect x="170" y="236" width="300" height="28" fill="#e7c3a4"/>
+  <text x="320" y="450" text-anchor="middle" font-family="Georgia, serif" font-size="28" fill="#5c3a2c">Hearth Gift Set</text>
+</svg>
