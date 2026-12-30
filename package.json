@@ -1,8 +1,8 @@
 {
-  "name": "whatsapp-customer-assistant-demo",
-  "version": "1.0.0",
-  "private": true,
-  "description": "Sanitized WhatsApp customer-assistant demo for Cedar & Clay, a fictional home-goods shop.",
+  "name": "whatsapp-ai-support-agent",
+  "version": "1.1.0",
+  "private": false,
+  "description": "Open-source reference implementation of a WhatsApp AI customer-support and lead-qualification service.",
   "license": "MIT",
   "author": "Horairah Saleem",
   "type": "module",

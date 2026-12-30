@@ -74,7 +74,7 @@ describe("owner takeover", () => {
     await postCustomer(runtime, {
       phone: "15550101004",
       name: "Omar Hussain",
-      text: "Hi, do you have the Cedar Mug?",
+      text: "Hi, do you have the Stoneware Mug?",
       id: "wamid.1",
     });
 
@@ -100,7 +100,7 @@ describe("owner takeover", () => {
     const detail = runtime.store.getConversation(paused.id);
     const assistantMessages = detail?.messages.filter((message) => message.sender === "assistant") ?? [];
     expect(assistantMessages).toHaveLength(1);
-    expect(detail?.messages.some((message) => message.body.includes("Owner takeover"))).toBe(true);
+    expect(detail?.messages.some((message) => message.body.includes("Operator takeover"))).toBe(true);
 
     runtime.store.resumeAssistant(paused.id);
     expect(runtime.store.getConversation(paused.id)?.assistantPaused).toBe(false);

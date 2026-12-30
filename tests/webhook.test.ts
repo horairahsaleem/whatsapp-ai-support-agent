@@ -31,7 +31,7 @@ describe("webhook processing", () => {
     await postCustomer(runtime, {
       phone: "15550101003",
       name: "Sara Malik",
-      text: "What is the price of the Cedar Mug?",
+      text: "What is the price of the Stoneware Mug?",
       id: "wamid.draft.1",
     });
 
@@ -62,7 +62,7 @@ describe("webhook processing", () => {
     await postCustomer(runtime, {
       phone: "15550101002",
       name: "Bilal Khan",
-      text: "Assalam o alaikum, Cedar Mug kitne ka hai?",
+      text: "Assalam o alaikum, Stoneware Mug kitne ka hai?",
       id: "wamid.ur.1",
     });
 
@@ -71,6 +71,29 @@ describe("webhook processing", () => {
     const reply = detail?.messages.find((message) => message.sender === "assistant");
     expect(reply?.agentMode).toBe("offline");
     expect(reply?.body).toMatch(/qeemat|\$28/);
+  });
+
+  it("keeps only the latest draft when a newer customer message arrives", async () => {
+    const runtime = createTestRuntime();
+    runtime.store.setReplyMode("draft");
+    await postCustomer(runtime, {
+      phone: "15550101003",
+      name: "Sara Malik",
+      text: "What is the price of the Table Gift Set?",
+      id: "wamid.draft.old",
+    });
+    await postCustomer(runtime, {
+      phone: "15550101003",
+      name: "Sara Malik",
+      text: "What is the price of the Planter?",
+      id: "wamid.draft.new",
+    });
+
+    const conversation = runtime.store.listConversations()[0];
+    const detail = runtime.store.getConversation(conversation.id);
+    const drafts = detail?.messages.filter((message) => message.status === "draft") ?? [];
+    expect(drafts).toHaveLength(1);
+    expect(drafts[0]?.body).toMatch(/Planter/);
   });
 
   it("does not transcribe voice notes", async () => {
@@ -85,7 +108,7 @@ describe("webhook processing", () => {
 
     const conversation = runtime.store.listConversations()[0];
     const detail = runtime.store.getConversation(conversation.id);
-    expect(detail?.messages.some((message) => message.body.includes("does not transcribe"))).toBe(true);
+    expect(detail?.messages.some((message) => message.body.includes("not transcribed"))).toBe(true);
     expect(detail?.messages.some((message) => message.sender === "assistant")).toBe(false);
   });
 });

@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import type { DemoStore } from "./store.js";
+import type { ConversationStore } from "./store.js";
 
 interface SeedMessage {
   sender: "customer" | "assistant" | "owner" | "system";
@@ -30,23 +30,23 @@ const CHATS: SeedChat[] = [
     language: "en",
     leadStage: "new",
     leadIntent: "inquiry",
-    leadNotes: "Asked about the Cedar Mug and requested a photo.",
-    productSku: "CC-MUG-01",
+    leadNotes: "Asked about the Stoneware Mug and requested an image.",
+    productSku: "ST-MUG-01",
     score: 48,
     messages: [
-      { sender: "customer", body: "Hi, do you have the Cedar Mug?", hoursAgo: 3.1, status: "received" },
+      { sender: "customer", body: "Hi, do you have the Stoneware Mug?", hoursAgo: 3.1, status: "received" },
       {
         sender: "assistant",
-        body: "Cedar Mug is $28. A 300 ml stoneware mug with a cedar-ash glaze. 14 are in stock.",
+        body: "Stoneware Mug is $28. A 300 ml stoneware mug with a matte glaze. 14 are in stock.",
         hoursAgo: 3.05,
         agentMode: "offline",
       },
       { sender: "customer", body: "Can you send a photo?", hoursAgo: 2.2, status: "received" },
       {
         sender: "assistant",
-        body: "Cedar Mug is $28. A 300 ml stoneware mug with a cedar-ash glaze. 14 are in stock. I attached a sample photo in this chat.",
+        body: "Stoneware Mug is $28. A 300 ml stoneware mug with a matte glaze. 14 are in stock. I attached the catalogue image in this chat.",
         hoursAgo: 2.1,
-        imageSku: "CC-MUG-01",
+        imageSku: "ST-MUG-01",
         agentMode: "offline",
       },
     ],
@@ -58,18 +58,18 @@ const CHATS: SeedChat[] = [
     leadStage: "new",
     leadIntent: "inquiry",
     leadNotes: "Roman Urdu price question about the serving bowl.",
-    productSku: "CC-BWL-02",
+    productSku: "ST-BWL-02",
     score: 44,
     messages: [
       {
         sender: "customer",
-        body: "Assalam o alaikum, Clay Serving Bowl kitne ka hai?",
+        body: "Assalam o alaikum, Serving Bowl kitne ka hai?",
         hoursAgo: 0.4,
         status: "received",
       },
       {
         sender: "assistant",
-        body: "Wa alaikum assalam! Clay Serving Bowl ki qeemat $46 hai. Phal, roti ya shared meal ke liye wide serving bowl. 6 pieces stock mein hain.",
+        body: "Wa alaikum assalam. Serving Bowl ki qeemat $46 hai. Phal, roti ya shared meal ke liye wide serving bowl. 6 pieces stock mein hain.",
         hoursAgo: 0.35,
         agentMode: "offline",
       },
@@ -81,14 +81,14 @@ const CHATS: SeedChat[] = [
     language: "en",
     leadStage: "new",
     leadIntent: "inquiry",
-    leadNotes: "Asked about the gift set. A draft is waiting for approval.",
-    productSku: "CC-GFT-06",
+    leadNotes: "Asked what is included in the Table Gift Set.",
+    productSku: "ST-GFT-06",
     score: 58,
     messages: [
-      { sender: "customer", body: "What is in the Hearth Gift Set?", hoursAgo: 0.3, status: "received" },
+      { sender: "customer", body: "What is in the Table Gift Set?", hoursAgo: 0.3, status: "received" },
       {
         sender: "assistant",
-        body: "The Hearth Gift Set is $84. It includes two Cedar Mugs and two Hearth Dinner Plates, boxed. 4 are in stock.",
+        body: "The Table Gift Set is $84. It includes two stoneware mugs and two dinner plates, boxed. 4 are in stock.",
         hoursAgo: 0.2,
         status: "draft",
         agentMode: "offline",
@@ -102,35 +102,35 @@ const CHATS: SeedChat[] = [
     paused: true,
     leadStage: "handed_off",
     leadIntent: "handoff",
-    leadNotes: "Customer asked to speak with the owner about a cracked plate.",
-    productSku: "CC-PLT-04",
+    leadNotes: "Customer asked to speak with an operator about a cracked plate.",
+    productSku: "ST-PLT-04",
     score: 61,
     messages: [
       {
         sender: "customer",
-        body: "The dinner plate arrived with a hairline crack. I want to talk to the owner.",
+        body: "The dinner plate arrived with a hairline crack. I want to talk to a person.",
         hoursAgo: 1.2,
         status: "received",
       },
       {
         sender: "assistant",
-        body: "Understood. I am handing this chat to the shop owner, and the assistant will pause here.",
+        body: "Understood. I am handing this chat to an operator, and the assistant will pause here.",
         hoursAgo: 1.15,
         agentMode: "offline",
       },
       {
         sender: "system",
-        body: "The assistant handed this chat to the owner and paused.",
+        body: "The assistant handed this chat to an operator and paused.",
         hoursAgo: 1.14,
       },
       {
         sender: "owner",
-        body: "Omar, I am sorry about the plate. I will arrange a replacement today.",
+        body: "Omar, sorry about the plate. I will arrange a replacement today.",
         hoursAgo: 1.0,
       },
       {
         sender: "system",
-        body: "Owner takeover: the assistant is paused in this chat until you resume it.",
+        body: "Operator takeover: the assistant is paused in this chat until it is resumed.",
         hoursAgo: 0.99,
       },
     ],
@@ -141,19 +141,19 @@ const CHATS: SeedChat[] = [
     language: "ur-Latn",
     leadStage: "qualified",
     leadIntent: "purchase",
-    leadNotes: "Wants 12 Cedar Mugs for a family wedding.",
-    productSku: "CC-MUG-01",
+    leadNotes: "Wants 12 Stoneware Mugs for a family event.",
+    productSku: "ST-MUG-01",
     score: 86,
     messages: [
       {
         sender: "customer",
-        body: "Main shaadi ke liye 12 Cedar Mugs order karna chahti hoon.",
+        body: "Main event ke liye 12 Stoneware Mugs order karna chahti hoon.",
         hoursAgo: 0.8,
         status: "received",
       },
       {
         sender: "assistant",
-        body: "Cedar Mug ki qeemat $28 hai. 300 ml stoneware mug, cedar-ash glaze ke saath. 14 pieces stock mein hain. Maine isay qualified lead mark kar diya hai.",
+        body: "Stoneware Mug ki qeemat $28 hai. 300 ml stoneware mug, matte glaze ke saath. 14 pieces stock mein hain. Maine isay qualified lead mark kar diya hai.",
         hoursAgo: 0.75,
         agentMode: "offline",
       },
@@ -166,13 +166,13 @@ const CHATS: SeedChat[] = [
     leadStage: "new",
     leadIntent: "inquiry",
     leadNotes: "Asked about the planter yesterday. The 24-hour window has closed.",
-    productSku: "CC-PLN-05",
+    productSku: "ST-PLN-05",
     score: 40,
     messages: [
-      { sender: "customer", body: "Is the Loom Planter still available?", hoursAgo: 26, status: "received" },
+      { sender: "customer", body: "Is the Planter still available?", hoursAgo: 26, status: "received" },
       {
         sender: "assistant",
-        body: "Loom Planter is $38. A small planter with a drainage hole and saucer. 9 are in stock.",
+        body: "Planter is $38. A small planter with a drainage hole and saucer. 9 are in stock.",
         hoursAgo: 25.8,
         agentMode: "offline",
       },
@@ -180,7 +180,7 @@ const CHATS: SeedChat[] = [
   },
 ];
 
-export function seedDemoData(store: DemoStore): void {
+export function seedSampleData(store: ConversationStore): void {
   const now = store.clock.now().getTime();
 
   for (const chat of CHATS) {
@@ -251,9 +251,11 @@ export function seedDemoData(store: DemoStore): void {
   }
 }
 
-export function ensureSeeded(store: DemoStore): void {
+export function ensureSeeded(store: ConversationStore): void {
   const count = store.db.prepare("SELECT COUNT(*) AS count FROM conversations").get() as { count: number };
   if (count.count === 0) {
-    seedDemoData(store);
+    seedSampleData(store);
   }
 }
+
+export { seedSampleData as seedDemoData };

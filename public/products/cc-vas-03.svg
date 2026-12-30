@@ -1,9 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480">
-  <rect width="640" height="480" fill="#efe4d4"/>
-  <ellipse cx="320" cy="400" rx="90" ry="16" fill="#d9c7b0"/>
-  <path d="M292 120h56c8 40 18 70 18 110 0 70-18 130-46 150-28-20-46-80-46-150 0-40 10-70 18-110z" fill="#6f7f62"/>
-  <path d="M304 120h32c-2 18-4 28-16 28s-14-10-16-28z" fill="#3d6b58"/>
-  <path d="M320 92c18-28 8-48-8-62" fill="none" stroke="#3d6b58" stroke-width="6"/>
-  <circle cx="308" cy="28" r="10" fill="#c46a45"/>
-  <text x="320" y="450" text-anchor="middle" font-family="Georgia, serif" font-size="28" fill="#5c3a2c">Wick Bud Vase</text>
-</svg>

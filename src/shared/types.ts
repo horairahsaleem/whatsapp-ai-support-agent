@@ -1,5 +1,6 @@
 export type ReplyMode = "auto" | "draft";
 export type AgentMode = "openai" | "offline";
+export type ChannelMode = "sandbox" | "cloud";
 export type MessageSender = "customer" | "assistant" | "owner" | "system";
 export type MessageStatus = "received" | "sent" | "draft" | "discarded";
 export type LeadStage = "new" | "qualified" | "handed_off" | "won" | "lost";
@@ -82,7 +83,8 @@ export interface CrmDelivery {
 }
 
 export interface AppState {
-  shopName: string;
+  productName: string;
+  channelMode: ChannelMode;
   agentMode: AgentMode;
   replyMode: ReplyMode;
   now: string;

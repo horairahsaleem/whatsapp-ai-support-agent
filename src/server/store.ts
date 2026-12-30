@@ -11,7 +11,7 @@ import type {
   ReplyMode,
 } from "../shared/types.js";
 import { resolveAgentMode, runAgent } from "./agent/run.js";
-import { CATALOGUE, SHOP_NAME } from "./catalogue.js";
+import { CATALOGUE, getProduct, PRODUCT_NAME } from "./catalogue.js";
 import type { Clock } from "./clock.js";
 import type { AppConfig } from "./config.js";
 import { deliverQualifiedLead, lastCrmDelivery } from "./crm.js";
@@ -24,15 +24,19 @@ import {
   type LeadRow,
   type MessageRow,
 } from "./db.js";
+import { enforceCataloguePrices } from "./guardrails.js";
+import { log } from "./logger.js";
 import { RateLimiter } from "./rateLimit.js";
 import { canAssistantReply, detectLanguage, evaluateFollowUp } from "./rules.js";
+import type { WhatsAppClient } from "./whatsapp.js";
 
-export class DemoStore {
+export class ConversationStore {
   constructor(
     readonly db: Database.Database,
     readonly clock: Clock,
     readonly config: AppConfig,
     readonly limiter: RateLimiter,
+    readonly whatsapp: WhatsAppClient,
   ) {}
 
   nowIso(): string {
@@ -41,8 +45,10 @@ export class DemoStore {
 
   getState(): AppState {
     const agentMode = resolveAgentMode(this.config.openaiApiKey);
+    const channelMode = this.config.whatsappEnabled ? "cloud" : "sandbox";
     return {
-      shopName: SHOP_NAME,
+      productName: PRODUCT_NAME,
+      channelMode,
       agentMode,
       replyMode: getReplyMode(this.db),
       now: this.nowIso(),
@@ -53,9 +59,13 @@ export class DemoStore {
       catalogue: CATALOGUE,
       lastCrmDelivery: lastCrmDelivery(this.db),
       notice:
-        agentMode === "offline"
-          ? "Offline demo mode. No OpenAI key is set. Replies are generated locally. No real WhatsApp messages are sent."
-          : "OpenAI mode is on. Replies still stay inside this demo inbox. No real WhatsApp messages are sent.",
+        channelMode === "cloud"
+          ? agentMode === "offline"
+            ? "Cloud API is configured. Replies are generated locally until OPENAI_API_KEY is set."
+            : "Cloud API and OpenAI are configured. Outbound messages use the WhatsApp Cloud API."
+          : agentMode === "offline"
+            ? "Sandbox mode. Cloud API credentials are not set, so messages stay in this console. Replies are generated locally."
+            : "Sandbox mode with OpenAI replies. Cloud API credentials are not set, so messages stay in this console.",
     };
   }
 
@@ -115,7 +125,7 @@ export class DemoStore {
     const conversation = this.upsertConversation(input.phone, input.name, detectLanguage(input.text));
     const body =
       input.kind === "audio"
-        ? "[Voice note received. This demo does not transcribe audio.]"
+        ? "[Voice note received. Audio is stored and not transcribed.]"
         : input.kind === "image"
           ? input.text || "[Image received]"
           : input.text;
@@ -130,12 +140,14 @@ export class DemoStore {
     this.touchConversation(conversation.id, { customer: true, unread: true });
 
     if (input.kind === "audio") {
+      const notice = "Voice transcription is not enabled. Ask the customer to type the request.";
       this.insertMessage({
         conversationId: conversation.id,
         sender: "system",
-        body: "Voice transcription is out of scope for this demo. Ask the customer to type the request.",
+        body: notice,
         status: "sent",
       });
+      await this.dispatchOutbound(conversation.phone, notice);
       return { duplicate: false, rateLimited: false };
     }
 
@@ -172,13 +184,13 @@ export class DemoStore {
     this.insertMessage({
       conversationId: conversation.id,
       sender: "system",
-      body: "Owner takeover: the assistant is paused in this chat until you resume it.",
+      body: "Operator takeover: the assistant is paused in this chat until it is resumed.",
       status: "sent",
     });
     return { duplicate: false };
   }
 
-  sendOwnerMessage(conversationId: string, text: string): ConversationDetail | null {
+  async sendOwnerMessage(conversationId: string, text: string): Promise<ConversationDetail | null> {
     const conversation = this.getConversation(conversationId);
     if (!conversation) return null;
     this.handleOwnerMessage({
@@ -186,6 +198,7 @@ export class DemoStore {
       text,
       waMessageId: `owner.${crypto.randomUUID()}`,
     });
+    await this.dispatchOutbound(conversation.phone, text);
     return this.getConversation(conversationId);
   }
 
@@ -204,7 +217,7 @@ export class DemoStore {
     return this.getConversation(conversationId);
   }
 
-  approveDraft(conversationId: string, messageId: string, editedBody?: string): ConversationDetail | null {
+  async approveDraft(conversationId: string, messageId: string, editedBody?: string): Promise<ConversationDetail | null> {
     const message = this.db
       .prepare("SELECT * FROM messages WHERE id = ? AND conversation_id = ?")
       .get(messageId, conversationId) as MessageRow | undefined;
@@ -226,10 +239,12 @@ export class DemoStore {
       return this.getConversation(conversationId);
     }
 
+    const body = editedBody?.trim() || message.body;
     this.db
       .prepare("UPDATE messages SET body = ?, status = 'sent', created_at = ? WHERE id = ?")
-      .run(editedBody?.trim() || message.body, this.nowIso(), messageId);
+      .run(body, this.nowIso(), messageId);
     this.touchConversation(conversationId, { business: true });
+    await this.dispatchOutbound(conversation.phone, body, message.image_sku);
     return this.getConversation(conversationId);
   }
 
@@ -268,7 +283,7 @@ export class DemoStore {
       status: "sent",
     });
     this.touchConversation(conversationId, { business: true });
-    return { allowed: true, reason: "Reply stored in the demo inbox." };
+    return { allowed: true, reason: "Reply stored." };
   }
 
   private async maybeReply(conversationId: string, customerText: string): Promise<void> {
@@ -321,11 +336,24 @@ export class DemoStore {
       },
     });
 
+    const guarded = enforceCataloguePrices(reply.text);
+    if (guarded.rewritten) {
+      log("warn", "guardrail.price_rewrite", {
+        conversationId,
+        blockedPrices: guarded.blockedPrices,
+      });
+    }
+
     const mode = getReplyMode(this.db);
+    if (mode === "draft") {
+      this.db
+        .prepare("UPDATE messages SET status = 'discarded' WHERE conversation_id = ? AND status = 'draft'")
+        .run(conversationId);
+    }
     this.insertMessage({
       conversationId,
       sender: "assistant",
-      body: reply.text,
+      body: guarded.text,
       imageSku: reply.imageSku,
       status: mode === "draft" ? "draft" : "sent",
       toolTrace: reply.toolTrace,
@@ -334,16 +362,53 @@ export class DemoStore {
 
     if (mode === "auto") {
       this.touchConversation(conversationId, { business: true });
+      await this.dispatchOutbound(conversation.phone, guarded.text, reply.imageSku);
     }
 
     if (reply.handoff) {
       this.insertMessage({
         conversationId,
         sender: "system",
-        body: "The assistant handed this chat to the owner and paused.",
+        body: "The assistant handed this chat to an operator and paused.",
         status: "sent",
       });
     }
+  }
+
+  private async dispatchOutbound(phone: string, text: string, imageSku?: string | null): Promise<void> {
+    if (!this.whatsapp.enabled) return;
+
+    const textResult = await this.whatsapp.sendText(phone, text);
+    if (!textResult.ok) {
+      this.insertMessage({
+        conversationId: this.conversationIdForPhone(phone),
+        sender: "system",
+        body: `WhatsApp send failed: ${textResult.error ?? "unknown error"}`,
+        status: "sent",
+      });
+      return;
+    }
+
+    if (!imageSku) return;
+    const product = getProduct(imageSku);
+    if (!product) return;
+    const imageUrl = `${this.config.publicBaseUrl}${product.imagePath}`;
+    const imageResult = await this.whatsapp.sendImage(phone, imageUrl, `${product.name} · $${product.priceUsd}`);
+    if (!imageResult.ok) {
+      this.insertMessage({
+        conversationId: this.conversationIdForPhone(phone),
+        sender: "system",
+        body: `WhatsApp image send failed: ${imageResult.error ?? "unknown error"}`,
+        status: "sent",
+      });
+    }
+  }
+
+  private conversationIdForPhone(phone: string): string {
+    const row = this.db.prepare("SELECT id FROM conversations WHERE phone = ?").get(phone) as
+      | { id: string }
+      | undefined;
+    return row?.id ?? "";
   }
 
   private replyGate(conversation: ConversationRow) {
@@ -371,6 +436,7 @@ export class DemoStore {
       lead: updated,
       webhookUrl: this.config.crmWebhookUrl,
       now: this.clock.now(),
+      maxAttempts: this.config.crmWebhookMaxAttempts,
     });
     return { stage: "qualified", leadId: updated.id };
   }
@@ -463,6 +529,7 @@ export class DemoStore {
     toolTrace?: Message["toolTrace"];
     agentMode?: Message["agentMode"];
   }): void {
+    if (!input.conversationId) return;
     this.db
       .prepare(
         `INSERT INTO messages (id, conversation_id, sender, body, image_sku, status, wa_message_id, tool_trace, agent_mode, created_at)
@@ -553,3 +620,5 @@ export class DemoStore {
     this.clock.reset();
   }
 }
+
+export { ConversationStore as DemoStore };

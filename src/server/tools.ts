@@ -25,7 +25,7 @@ export const TOOL_DEFINITIONS = [
     type: "function" as const,
     function: {
       name: "search_catalogue",
-      description: "Search the Cedar & Clay catalogue by product name, SKU, or customer wording.",
+      description: "Search the sample catalogue by product name, SKU, or customer wording.",
       parameters: {
         type: "object",
         properties: {
@@ -53,7 +53,7 @@ export const TOOL_DEFINITIONS = [
     type: "function" as const,
     function: {
       name: "send_product_image",
-      description: "Attach a sample product image to the reply. This never sends a real WhatsApp message.",
+      description: "Attach a catalogue product image to the reply. In sandbox mode the image stays in the console.",
       parameters: {
         type: "object",
         properties: {
@@ -84,7 +84,7 @@ export const TOOL_DEFINITIONS = [
     type: "function" as const,
     function: {
       name: "hand_off_to_human",
-      description: "Pause the assistant and hand the chat to the shop owner.",
+      description: "Pause the assistant and hand the chat to a human operator.",
       parameters: {
         type: "object",
         properties: {

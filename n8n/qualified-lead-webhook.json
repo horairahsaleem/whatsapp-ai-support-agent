@@ -1,10 +1,10 @@
 {
-  "name": "Cedar & Clay qualified lead intake",
+  "name": "Relay qualified lead intake",
   "nodes": [
     {
       "parameters": {
         "httpMethod": "POST",
-        "path": "cedar-clay-qualified-lead",
+        "path": "relay-qualified-lead",
         "responseMode": "onReceived",
         "options": {}
       },
@@ -13,7 +13,7 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
       "position": [240, 300],
-      "webhookId": "cedar-clay-qualified-lead"
+      "webhookId": "relay-qualified-lead"
     },
     {
       "parameters": {

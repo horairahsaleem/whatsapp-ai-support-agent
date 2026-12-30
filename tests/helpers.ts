@@ -3,8 +3,12 @@ import { FixedClock } from "../src/server/clock.js";
 import { buildCustomerPayload, buildOwnerEchoPayload } from "../src/server/payload.js";
 import { signBody } from "../src/server/signature.js";
 import { handleWebhookPost } from "../src/server/webhook.js";
+import type { WhatsAppClient } from "../src/server/whatsapp.js";
 
-export function createTestRuntime(now = new Date("2026-04-12T10:00:00.000Z")): Runtime & { clock: FixedClock } {
+export function createTestRuntime(
+  now = new Date("2026-04-12T10:00:00.000Z"),
+  whatsapp?: WhatsAppClient,
+): Runtime & { clock: FixedClock } {
   const clock = new FixedClock(now);
   const runtime = createRuntime(
     {
@@ -16,8 +20,13 @@ export function createTestRuntime(now = new Date("2026-04-12T10:00:00.000Z")): R
       rateLimitMax: 3,
       rateLimitWindowSeconds: 60,
       crmWebhookUrl: "",
+      whatsappAccessToken: "",
+      whatsappPhoneNumberId: "",
+      whatsappEnabled: false,
+      logLevel: "error",
     },
     clock,
+    whatsapp,
   );
   return { ...runtime, clock };
 }

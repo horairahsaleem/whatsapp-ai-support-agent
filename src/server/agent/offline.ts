@@ -79,7 +79,7 @@ export async function runOfflineAgent(
       text:
         language === "ur-Latn"
           ? "Theek hai. Main owner ko yeh chat de raha hoon. Woh yahan se continue karenge."
-          : "Understood. I am handing this chat to the shop owner, and the assistant will pause here.",
+          : "Understood. I am handing this chat to an operator, and the assistant will pause here.",
       imageSku,
       toolTrace,
       agentMode: "offline",
@@ -127,8 +127,8 @@ export async function runOfflineAgent(
     return {
       text:
         language === "ur-Latn"
-          ? "Cedar & Clay mein Cedar Mug $28, Clay Serving Bowl $46, Wick Bud Vase $32, Hearth Dinner Plate $24, Loom Planter $38, aur Hearth Gift Set $84 hai. Kaunsi cheez ki detail chahiye?"
-          : "Cedar & Clay currently lists the Cedar Mug at $28, Clay Serving Bowl at $46, Wick Bud Vase at $32, Hearth Dinner Plate at $24, Loom Planter at $38, and Hearth Gift Set at $84. Which piece should I check?",
+          ? "Catalogue mein Stoneware Mug $28, Serving Bowl $46, Bud Vase $32, Dinner Plate $24, Planter $38, aur Table Gift Set $84 hai. Kaunsi cheez ki detail chahiye?"
+          : "The catalogue lists the Stoneware Mug at $28, Serving Bowl at $46, Bud Vase at $32, Dinner Plate at $24, Planter at $38, and Table Gift Set at $84. Which item should I check?",
       imageSku,
       toolTrace,
       agentMode: "offline",
@@ -159,8 +159,8 @@ export async function runOfflineAgent(
     return {
       text:
         language === "ur-Latn"
-          ? "Wa alaikum assalam! Cedar & Clay mein aapka khush amdeed. Mug, bowl, plate, vase, planter, ya gift set ke baare mein pooch sakte hain."
-          : "Hello, and welcome to Cedar & Clay. I can help with mugs, bowls, plates, vases, planters, and the gift set.",
+          ? "Wa alaikum assalam. Main catalogue, stock, tasveer, order, ya operator handoff mein madad kar sakta hoon."
+          : "Hello. I can help with the catalogue, stock, a product image, an order, or a handoff to an operator.",
       imageSku,
       toolTrace,
       agentMode: "offline",
@@ -171,8 +171,8 @@ export async function runOfflineAgent(
   return {
     text:
       language === "ur-Latn"
-        ? "Main catalogue, stock, product tasveer, order, ya owner se baat mein madad kar sakta hoon. Aap kya dekhna chahte hain?"
-        : "I can help with the catalogue, stock, a product photo, an order, or a handoff to the owner. What would you like to look at?",
+        ? "Main catalogue, stock, product tasveer, order, ya operator se baat mein madad kar sakta hoon. Aap kya dekhna chahte hain?"
+        : "I can help with the catalogue, stock, a product image, an order, or a handoff to an operator. What would you like to look at?",
     imageSku,
     toolTrace,
     agentMode: "offline",
@@ -202,12 +202,12 @@ function composeProductReply(
         : "This piece is currently out of stock.";
 
   if (language === "ur-Latn") {
-    const imageLine = wantsImage ? " Sample tasveer is chat mein laga di hai." : "";
+    const imageLine = wantsImage ? " Catalogue tasveer is chat mein laga di hai." : "";
     const leadLine = wantsLead ? " Maine isay qualified lead mark kar diya hai." : "";
     return `${product.name} ki qeemat $${product.priceUsd} hai. ${product.summaryUr} ${stockLine}${imageLine}${leadLine}`;
   }
 
-  const imageLine = wantsImage ? " I attached a sample photo in this chat." : "";
+  const imageLine = wantsImage ? " I attached the catalogue image in this chat." : "";
   const leadLine = wantsLead ? " I marked this as a qualified lead." : "";
   return `${product.name} is $${product.priceUsd}. ${product.summary} ${stockLine}${imageLine}${leadLine}`;
 }

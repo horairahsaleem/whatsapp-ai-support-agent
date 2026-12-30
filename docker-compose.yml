@@ -1,0 +1,17 @@
+services:
+  relay:
+    build: .
+    ports:
+      - "8787:8787"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_PATH: /data/relay.sqlite
+      PUBLIC_BASE_URL: http://127.0.0.1:8787
+    volumes:
+      - relay-data:/data
+    restart: unless-stopped
+
+volumes:
+  relay-data:

@@ -1,18 +1,17 @@
 import OpenAI from "openai";
 import type { ToolTrace } from "../../shared/types.js";
-import { CATALOGUE, SHOP_NAME } from "../catalogue.js";
+import { CATALOGUE, PRODUCT_NAME } from "../catalogue.js";
 import { detectLanguage } from "../rules.js";
 import { runTool, TOOL_DEFINITIONS, type ToolContext } from "../tools.js";
 import type { AgentReply } from "./offline.js";
 
-const SYSTEM_PROMPT = `You are the WhatsApp customer assistant for ${SHOP_NAME}, a fictional home-goods shop.
+const SYSTEM_PROMPT = `You are the WhatsApp support agent for ${PRODUCT_NAME}.
 Rules:
 - Reply only. Never start a conversation.
 - Use tools for catalogue, stock, product images, lead qualification, and human handoff.
-- Never invent prices or stock. The catalogue is: ${CATALOGUE.map((item) => `${item.name} (${item.sku}) $${item.priceUsd}, stock ${item.stock}`).join("; ")}.
+- Quote only catalogue prices and stock. Never invent a price. The catalogue is: ${CATALOGUE.map((item) => `${item.name} (${item.sku}) $${item.priceUsd}, stock ${item.stock}`).join("; ")}.
 - Keep replies short enough for WhatsApp.
 - Match the customer's language. If they write Roman Urdu, reply in Roman Urdu.
-- This is a demo. Never claim a real message was sent on WhatsApp.
 - If the customer wants a person, a complaint handled, or something outside the catalogue, hand off to a human.`;
 
 export async function runOpenAiAgent(

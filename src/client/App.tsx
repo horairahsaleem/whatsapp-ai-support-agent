@@ -1,23 +1,22 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { AppState, ConversationDetail, ConversationSummary, Lead, Product } from "../shared/types";
+import type { AppState, ConversationDetail, ConversationSummary, Lead, Product, ToolTrace } from "../shared/types";
 import { api } from "./api";
 
 const SAMPLE_PROMPTS = [
-  { label: "English mug", phone: "15550101001", name: "Amina Rahman", text: "Do you still have the Cedar Mug?" },
-  { label: "Roman Urdu bowl", phone: "15550101002", name: "Bilal Khan", text: "Bowl ki tasveer bhej do" },
-  { label: "Wedding order", phone: "15550101991", name: "Layla Noor", text: "I want to order 10 gift sets for a wedding." },
-  { label: "Ask for owner", phone: "15550101992", name: "Hamza Ali", text: "Owner se baat karni hai" },
-  { label: "Voice note", phone: "15550101993", name: "Rania Shah", text: "", kind: "audio" as const },
+  { label: "Price question", phone: "15550101001", name: "Amina Rahman", text: "Do you still have the Stoneware Mug?" },
+  { label: "Roman Urdu", phone: "15550101002", name: "Bilal Khan", text: "Bowl ki tasveer bhej do" },
+  { label: "Bulk order", phone: "15550101991", name: "Layla Noor", text: "I want to order 10 gift sets for an event." },
+  { label: "Ask for a person", phone: "15550101992", name: "Hamza Ali", text: "I need to speak with an operator" },
 ];
 
 function formatTime(iso: string | null, nowIso: string): string {
   if (!iso) return "—";
   const delta = Date.parse(nowIso) - Date.parse(iso);
   const minutes = Math.max(0, Math.round(delta / 60000));
-  if (minutes < 60) return `${minutes}m ago`;
+  if (minutes < 60) return `${minutes}m`;
   const hours = Math.round(minutes / 60);
-  if (hours < 48) return `${hours}h ago`;
-  return `${Math.round(hours / 24)}d ago`;
+  if (hours < 48) return `${hours}h`;
+  return `${Math.round(hours / 24)}d`;
 }
 
 function formatClock(iso: string): string {
@@ -38,10 +37,11 @@ export function App() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [conversation, setConversation] = useState<ConversationDetail | null>(null);
   const [composer, setComposer] = useState("");
-  const [composerRole, setComposerRole] = useState<"customer" | "owner">("customer");
+  const [sandboxText, setSandboxText] = useState("");
   const [draftEdits, setDraftEdits] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [sandboxOpen, setSandboxOpen] = useState(false);
   const messagesRef = useRef<HTMLDivElement>(null);
 
   async function refresh(nextSelected = selectedId) {
@@ -58,7 +58,7 @@ export function App() {
 
   useEffect(() => {
     refresh().catch((caught: unknown) => {
-      setError(caught instanceof Error ? caught.message : "Could not load the inbox");
+      setError(caught instanceof Error ? caught.message : "Could not load the console");
     });
   }, []);
 
@@ -85,10 +85,13 @@ export function App() {
   }
 
   if (!state) {
-    return <div className="boot">{error ?? "Opening the Cedar & Clay inbox…"}</div>;
+    return <div className="boot">{error ?? "Loading support console…"}</div>;
   }
 
-  const pendingDraft = conversation?.messages.find((message) => message.status === "draft");
+  const pendingDraft = [...(conversation?.messages ?? [])]
+    .reverse()
+    .find((message) => message.status === "draft");
+  const sandbox = state.channelMode === "sandbox";
 
   return (
     <div className="shell">
@@ -96,12 +99,13 @@ export function App() {
         <div className="brand">
           <span className="mark" aria-hidden="true" />
           <div>
-            <strong>Cedar & Clay</strong>
-            <span>WhatsApp customer assistant · demo inbox</span>
+            <strong>Relay</strong>
+            <span>WhatsApp support console</span>
           </div>
         </div>
         <div className="top-actions">
-          <span className={`mode-pill ${state.agentMode}`}>{state.agentMode === "offline" ? "Offline demo mode" : "OpenAI mode"}</span>
+          <span className={`mode-pill ${state.channelMode}`}>{state.channelMode === "sandbox" ? "Sandbox" : "Cloud API"}</span>
+          <span className={`mode-pill ${state.agentMode}`}>{state.agentMode === "offline" ? "Local agent" : "OpenAI"}</span>
           <div className="segmented">
             <button
               className={state.replyMode === "auto" ? "active" : ""}
@@ -119,29 +123,104 @@ export function App() {
           <button className="ghost" onClick={() => run(async () => refresh())} disabled={busy}>
             Refresh
           </button>
-          <button
-            className="ghost"
-            onClick={() =>
-              run(async () => {
-                await api.reset();
-                await refresh(null);
-              })
-            }
-            disabled={busy}
-          >
-            Reset demo
-          </button>
+          {sandbox ? (
+            <button className="ghost" onClick={() => setSandboxOpen((open) => !open)}>
+              {sandboxOpen ? "Hide sandbox" : "Sandbox tools"}
+            </button>
+          ) : null}
         </div>
       </header>
 
       <p className="notice">{state.notice}</p>
       {error ? <p className="error">{error}</p> : null}
 
+      {sandbox && sandboxOpen ? (
+        <section className="sandbox-panel">
+          <div>
+            <h2>Sandbox</h2>
+            <p>Inject sample customer traffic, advance the clock, or reset the local dataset.</p>
+          </div>
+          <form
+            className="sandbox-form"
+            onSubmit={(event) => {
+              event.preventDefault();
+              const text = sandboxText.trim();
+              if (!text || !conversation) return;
+              run(async () => {
+                await api.inbound({ phone: conversation.phone, name: conversation.name, text });
+                setSandboxText("");
+                await refresh(conversation.id);
+              });
+            }}
+          >
+            <input
+              value={sandboxText}
+              onChange={(event) => setSandboxText(event.target.value)}
+              placeholder="Sample customer message"
+            />
+            <button type="submit" disabled={busy || !conversation}>
+              Inject inbound
+            </button>
+          </form>
+          <div className="chips">
+            {SAMPLE_PROMPTS.map((prompt) => (
+              <button
+                key={prompt.label}
+                className="chip"
+                onClick={() =>
+                  run(async () => {
+                    await api.inbound({
+                      phone: prompt.phone,
+                      name: prompt.name,
+                      text: prompt.text,
+                    });
+                    const next = await api.state();
+                    const match = next.conversations.find((chat) => chat.phone === prompt.phone);
+                    await refresh(match?.id ?? selectedId);
+                  })
+                }
+              >
+                {prompt.label}
+              </button>
+            ))}
+          </div>
+          <div className="clock-actions">
+            <span className="muted">Clock {formatClock(state.now)}</span>
+            {[1, 6, 25].map((hours) => (
+              <button
+                key={hours}
+                className="ghost"
+                onClick={() =>
+                  run(async () => {
+                    await api.advanceClock(hours);
+                    await refresh(selectedId);
+                  })
+                }
+              >
+                +{hours}h
+              </button>
+            ))}
+            <button
+              className="ghost"
+              onClick={() =>
+                run(async () => {
+                  await api.reset();
+                  await refresh(null);
+                })
+              }
+              disabled={busy}
+            >
+              Reset sample data
+            </button>
+          </div>
+        </section>
+      ) : null}
+
       <main className="workspace">
         <aside className="rail">
           <div className="rail-head">
             <h2>Inbox</h2>
-            <span>{state.conversations.length} chats</span>
+            <span>{state.conversations.length} conversations</span>
           </div>
           <div className="chat-list">
             {state.conversations.map((chat) => (
@@ -173,7 +252,7 @@ export function App() {
                 </div>
                 <div className="thread-flags">
                   {conversation.followUpDue ? <span className="flag due">Follow-up due</span> : null}
-                  {conversation.assistantPaused ? <span className="flag paused">Owner takeover</span> : null}
+                  {conversation.assistantPaused ? <span className="flag paused">Operator takeover</span> : null}
                   {!conversation.windowOpen ? <span className="flag closed">Window closed</span> : null}
                   {conversation.pendingDrafts > 0 ? <span className="flag draft">Draft waiting</span> : null}
                 </div>
@@ -192,16 +271,14 @@ export function App() {
                         </header>
                         <p>{message.body}</p>
                         {product ? (
-                          <figure>
-                            <img src={product.imagePath} alt={product.name} />
+                          <figure className="product-card">
+                            <img src={product.imagePath} alt="" />
                             <figcaption>
-                              {product.name} · ${product.priceUsd}
+                              {product.sku} · {product.name} · ${product.priceUsd}
                             </figcaption>
                           </figure>
                         ) : null}
-                        {message.toolTrace.length > 0 ? (
-                          <small>Tools: {message.toolTrace.map((trace) => trace.name).join(", ")}</small>
-                        ) : null}
+                        {message.toolTrace.length > 0 ? <ToolTraceView traces={message.toolTrace} /> : null}
                         {message.status === "draft" ? <em>Waiting for approval</em> : null}
                       </article>
                     );
@@ -251,25 +328,13 @@ export function App() {
               ) : null}
 
               <div className="composer">
-                <div className="segmented">
-                  <button className={composerRole === "customer" ? "active" : ""} onClick={() => setComposerRole("customer")}>
-                    As customer
-                  </button>
-                  <button className={composerRole === "owner" ? "active" : ""} onClick={() => setComposerRole("owner")}>
-                    As owner
-                  </button>
-                </div>
                 <form
                   onSubmit={(event) => {
                     event.preventDefault();
                     const text = composer.trim();
                     if (!text) return;
                     run(async () => {
-                      if (composerRole === "customer") {
-                        await api.inbound({ phone: conversation.phone, name: conversation.name, text });
-                      } else {
-                        await api.ownerMessage(conversation.id, text);
-                      }
+                      await api.ownerMessage(conversation.id, text);
                       setComposer("");
                       await refresh(conversation.id);
                     });
@@ -278,39 +343,12 @@ export function App() {
                   <input
                     value={composer}
                     onChange={(event) => setComposer(event.target.value)}
-                    placeholder={
-                      composerRole === "customer"
-                        ? "Type a sample customer message in English or Roman Urdu"
-                        : "Reply as the owner. This pauses the assistant."
-                    }
+                    placeholder="Reply as operator. This pauses the assistant on this conversation."
                   />
                   <button type="submit" disabled={busy}>
                     Send
                   </button>
                 </form>
-                <div className="chips">
-                  {SAMPLE_PROMPTS.map((prompt) => (
-                    <button
-                      key={prompt.label}
-                      className="chip"
-                      onClick={() =>
-                        run(async () => {
-                          await api.inbound({
-                            phone: prompt.phone,
-                            name: prompt.name,
-                            text: prompt.text,
-                            kind: prompt.kind,
-                          });
-                          const next = await api.state();
-                          const match = next.conversations.find((chat) => chat.phone === prompt.phone);
-                          await refresh(match?.id ?? conversation.id);
-                        })
-                      }
-                    >
-                      {prompt.label}
-                    </button>
-                  ))}
-                </div>
               </div>
             </>
           ) : (
@@ -319,31 +357,9 @@ export function App() {
         </section>
 
         <aside className="side">
-          <section>
-            <h3>Demo clock</h3>
-            <p className="clock">{formatClock(state.now)}</p>
-            <p className="muted">Advance time to test follow-ups and the 24-hour window.</p>
-            <div className="clock-actions">
-              {[1, 6, 25].map((hours) => (
-                <button
-                  key={hours}
-                  className="ghost"
-                  onClick={() =>
-                    run(async () => {
-                      await api.advanceClock(hours);
-                      await refresh(selectedId);
-                    })
-                  }
-                >
-                  +{hours}h
-                </button>
-              ))}
-            </div>
-          </section>
-
           {conversation ? (
             <section>
-              <h3>Chat controls</h3>
+              <h3>Conversation</h3>
               <dl>
                 <div>
                   <dt>Window</dt>
@@ -356,6 +372,10 @@ export function App() {
                 <div>
                   <dt>Assistant</dt>
                   <dd>{conversation.assistantPaused ? "Paused" : "Active"}</dd>
+                </div>
+                <div>
+                  <dt>Lead</dt>
+                  <dd>{conversation.lead?.stage.replace("_", " ") ?? "None"}</dd>
                 </div>
               </dl>
               {conversation.assistantPaused ? (
@@ -370,7 +390,7 @@ export function App() {
                   Resume assistant
                 </button>
               ) : (
-                <p className="muted">Send as owner to take over this chat.</p>
+                <p className="muted">Send an operator reply to take over this conversation.</p>
               )}
             </section>
           ) : null}
@@ -419,6 +439,22 @@ export function App() {
         </aside>
       </main>
     </div>
+  );
+}
+
+function ToolTraceView({ traces }: { traces: ToolTrace[] }) {
+  return (
+    <details className="trace">
+      <summary>Tool trace · {traces.map((trace) => trace.name).join(", ")}</summary>
+      <ol>
+        {traces.map((trace, index) => (
+          <li key={`${trace.name}-${index}`}>
+            <strong>{trace.name}</strong>
+            <pre>{JSON.stringify({ args: trace.args, result: trace.result }, null, 2)}</pre>
+          </li>
+        ))}
+      </ol>
+    </details>
   );
 }
 
@@ -479,6 +515,6 @@ function LeadCard({
 function labelFor(sender: ConversationDetail["messages"][number]["sender"]): string {
   if (sender === "customer") return "Customer";
   if (sender === "assistant") return "Assistant";
-  if (sender === "owner") return "Owner";
+  if (sender === "owner") return "Operator";
   return "System";
 }

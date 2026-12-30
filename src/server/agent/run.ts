@@ -30,7 +30,7 @@ export async function runAgent(options: {
     const fallback = await runOfflineAgent(options.customerText, options.context);
     return {
       ...fallback,
-      text: `${fallback.text} (OpenAI was unavailable, so this reply used offline demo mode.)`,
+      text: `${fallback.text} (The model was unavailable, so this reply used the local fallback agent.)`,
     };
   }
 }
